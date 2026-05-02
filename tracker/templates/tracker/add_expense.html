@@ -1,0 +1,56 @@
+{% extends 'tracker/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h3 class="mb-0">{% if edit_mode %}Update Expense{% else %}Add New Expense{% endif %}</h3>
+            </div>
+            <div class="card-body"> <form method="POST">
+                    {% csrf_token %}
+                    
+                    <div class="text-info  mb-3">{{ form.title.label }} {{ form.title }}</div>
+                    <div class="text-white mb-3">{{ form.amount.label }} {{ form.amount }}</div>
+                    
+                    <div class="text-white mb-3">
+                        <label>Category</label>
+                        <div class="input-group">
+                            {{ form.category }}
+                            <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#categoryModal">+</button>
+                        </div>
+                    </div>
+
+                    <div class="text-white mb-3">{{ form.transaction_type.label }} {{ form.transaction_type }}</div>
+                    <div class="text-white mb-3">{{ form.date.label }} {{ form.date }}</div>
+                    <div class="text-white mb-3">{{ form.description.label }} {{ form.description }}</div>
+
+                    <button type="submit" class="btn btn-primary w-100">Save</button>
+                    <a href="{% url 'index' %}" class="btn btn-link w-100 text-white mt-2">Back to Dashboard</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="categoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark border-secondary">
+            <form action="{% url 'add_category' %}" method="POST">
+                {% csrf_token %}
+                <div class="modal-header border-secondary text-white">
+                    <h5 class="modal-title">New Category</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" name="category_name" class="form-control bg-dark text-white" placeholder="e.g. Health, Gaming" required>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Add Category</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
