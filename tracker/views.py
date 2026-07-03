@@ -14,12 +14,13 @@ import datetime
 import calendar
 
 # Create your views here.
-@login_required
+@login_required  #ensures that only login user can see the page
 def index(request):
-    all_expenses = models.Expense.objects.filter(user=request.user).order_by('-date')
-
+    all_expenses = models.Expense.objects.filter(user=request.user).order_by('-date')  
+    #user=req.user basially make sure that only user can see his data and no one else
+    #-date ensures it shows data in descendng order
     # Filters
-    search_query = request.GET.get('search')
+    search_query = request.GET.get('search') #looks at url for parameters 
     if search_query:
         all_expenses = all_expenses.filter(title__icontains=search_query)
     
@@ -116,7 +117,7 @@ def edit_expense(request,pk):
         form=ExpenseForm(request.POST , instance=expense)
         if form.is_valid():
             form.save()
-            messages.info(request, "Entry updated! Everything looks correct now. 📝")
+            messages.info(request, "Entry updated! Hope everything looks correct now. 📝")
             return redirect('index')
     else:
         form=ExpenseForm(instance=expense)
