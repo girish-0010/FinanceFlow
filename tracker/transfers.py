@@ -10,6 +10,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .funds import tracked_funds
+from .ledger import worsening_shortfall
+from .undo import remember
 from .models import Transfer
 
 
@@ -46,9 +48,12 @@ def transfers(request, pk=None):
             form.add_error('amount', f'This transfer exceeds the tracked {source_label} balance (₹{funds[source]:,.2f} on that date).')
         else:
             record.user = request.user
-            record.save()
-            messages.success(request, 'Transfer updated.' if entry else 'Transfer recorded. Your totals didn’t change.')
-            return redirect('transfers')
+            if warning := worsening_shortfall(request.user, entry, record):
+                form.add_error(None, warning)
+            else:
+                record.save()
+                messages.success(request, 'Transfer updated.' if entry else 'Transfer recorded. Your totals didn’t change.')
+                return redirect('transfers')
     return render(request, 'tracker/transfers.html', {
         'form': form, 'editing': entry, 'funds': tracked_funds(request.user, timezone.localdate()), 'transfers': Transfer.objects.filter(user=request.user)[:100],
     })
@@ -56,7 +61,14 @@ def transfers(request, pk=None):
 
 @login_required
 @require_POST
+@transaction.atomic
 def transfer_delete(request, pk):
-    get_object_or_404(Transfer, user=request.user, pk=pk).delete()
-    messages.success(request, 'Transfer removed.')
+    get_user_model().objects.select_for_update().get(pk=request.user.pk)
+    entry = get_object_or_404(Transfer, user=request.user, pk=pk)
+    if warning := worsening_shortfall(request.user, previous=entry):
+        messages.error(request, warning)
+    else:
+        remember(request, entry)
+        entry.delete()
+        messages.success(request, 'Transfer removed. You can undo the last deletion.')
     return redirect('transfers')

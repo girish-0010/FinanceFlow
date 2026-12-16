@@ -21,7 +21,17 @@
   <div class="ff-card kpi kpi-out"><div class="kpi-label"><span aria-hidden="true">↘</span>Expenses</div><strong>₹{{ expense|floatformat:2 }}</strong><small>Money out</small></div>
   <div class="ff-card kpi kpi-net"><div class="kpi-label"><span aria-hidden="true">≈</span>Available to spend</div><strong>₹{{ available|floatformat:2 }}</strong><small>Net before savings: ₹{{ balance|floatformat:2 }} · Set aside: ₹{{ saved|floatformat:2 }}</small></div>
 </div>
-<div class="ff-charts mb-4" id="insights">
+<section class="ff-card mb-3" id="insights" aria-labelledby="insight-heading">
+<p class="eyebrow mb-1">Spending insight</p>
+{% if insight.tone == 'lower' %}<h2 class="h5" id="insight-heading">Well done. Recorded spending is ₹{{ insight.change|floatformat:2 }} lower.</h2>
+{% elif insight.tone == 'higher' %}<h2 class="h5" id="insight-heading">Recorded spending is ₹{{ insight.change|floatformat:2 }} higher.</h2>
+{% elif insight.tone == 'steady' %}<h2 class="h5" id="insight-heading">Nice and steady. Recorded spending is unchanged.</h2>
+{% else %}<h2 class="h5" id="insight-heading">No comparable spending history yet</h2><p class="ff-muted mb-0">{% if scope == 'year' %}Switch to Month to compare spending at the same point in two months.{% else %}We’ll compare as soon as there are expenses in the prior period.{% endif %}</p>{% endif %}
+{% if insight %}<p class="ff-muted mb-2">Comparing days 1–{{ insight.through }} in {{ insight.month|date:"F Y" }} and {{ insight.previous|date:"F Y" }}.</p>
+{% if insight.driver %}<p class="mb-2"><strong>{{ insight.driver.label }}</strong>: ₹{{ insight.driver.current|floatformat:2 }} versus ₹{{ insight.driver.previous_total|floatformat:2 }}.</p>
+<div class="ff-actions"><a class="link-light" href="?month={{ insight.month|date:'Y-m' }}&amp;category={{ insight.driver.category }}&amp;through={{ insight.through }}&amp;kind=expense#transactions">This period’s transactions</a><a class="link-light" href="?month={{ insight.previous|date:'Y-m' }}&amp;category={{ insight.driver.category }}&amp;through={{ insight.through }}&amp;kind=expense#transactions">Previous period’s transactions</a></div>{% endif %}{% endif %}
+</section>
+<div class="ff-charts mb-4">
   <section class="ff-card"><div class="chart-heading"><div><h2 class="h5">Income vs expenses</h2><p>Compare what came in and what went out.</p></div></div>
     {% if income or expense %}<div class="ff-chart"><canvas id="trend" aria-label="Income and expenses for the selected period" role="img"></canvas></div>
     {% else %}<p class="ff-muted mb-0">No transactions yet for this period.</p>{% endif %}
@@ -37,7 +47,9 @@
 </div>
 <section class="ff-card mb-5" id="transactions">
   <header class="ff-header mb-3"><h2 class="h5 mb-0">Transactions</h2><span class="ff-muted">{{ count }} found{% if count > 100 %}; showing latest 100{% endif %}</span></header>
+  {% if through or expense_only %}<p class="ff-muted small">Insight filter applied{% if through %}: through day {{ through }}{% endif %}{% if expense_only %}, expenses only{% endif %}.</p>{% endif %}
   <form method="get" action="#transactions" class="ff-controls mb-3">
+    {% if through %}<input type="hidden" name="through" value="{{ through }}">{% endif %}{% if expense_only %}<input type="hidden" name="kind" value="expense">{% endif %}
     <input type="hidden" name="month" value="{{ selected|date:'Y-m' }}"><input type="hidden" name="scope" value="{{ scope }}">
     <div class="ff-actions">
       <label for="transaction-search" class="visually-hidden">Search by name</label><input id="transaction-search" class="form-control w-auto" name="search" value="{{ search }}" placeholder="Search by name" maxlength="200">
@@ -46,7 +58,7 @@
         {% for item in categories %}<option value="{{ item.pk }}" {% if category == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
       </select>
       <button class="btn btn-outline-light">Filter</button>
-      {% if search or category %}<a class="link-light" href="?month={{ selected|date:'Y-m' }}&amp;scope={{ scope }}#transactions">Clear</a>{% endif %}
+      {% if search or category or through or expense_only %}<a class="link-light" href="?month={{ selected|date:'Y-m' }}&amp;scope={{ scope }}#transactions">Clear</a>{% endif %}
     </div>
   </form>
   {% for entry in entries %}<article class="ff-entry">

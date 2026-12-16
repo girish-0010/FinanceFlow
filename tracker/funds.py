@@ -2,12 +2,14 @@ from decimal import Decimal
 
 from django.db.models import Sum
 
-from .models import Expense, Transfer
+from .models import Expense, OpeningBalance, Transfer
 
 
 def tracked_funds(user, through, excluding_transfer=None, excluding_expense=None):
     """Balance of assigned entries and recorded transfers through the selected date."""
     net = {'CASH': Decimal('0'), 'BANK': Decimal('0')}
+    for opening in OpeningBalance.objects.filter(user=user, date__lte=through):
+        net[opening.account] += opening.amount
     entries = Expense.objects.filter(user=user, date__lte=through, account__in=net)
     if excluding_expense is not None:
         entries = entries.exclude(pk=excluding_expense)

@@ -1,7 +1,9 @@
 from django.urls import path
-from . import savings_views, transfers, views
+from . import account_views, savings_views, transfers, undo, views
 
 urlpatterns=[
+    path('accounts/', account_views.accounts, name='accounts'),
+    path('undo-delete/', undo.undo_delete, name='undo_delete'),
     path('transfers/', transfers.transfers, name='transfers'),
     path('transfers/<int:pk>/edit/', transfers.transfers, name='transfer_edit'),
     path('transfers/<int:pk>/delete/', transfers.transfer_delete, name='transfer_delete'),

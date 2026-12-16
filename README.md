@@ -26,6 +26,12 @@ For deployment, leave debug off, set a strong `DJANGO_SECRET_KEY` and set `DJANG
 
 Set a target and deadline, log contributions, and optionally enter a monthly budget to see a daily spending guide. This guide covers the selected goal, counts recorded expenses, and excludes future bills. The app does not move money.
 
+## Opening balances and safe edits
+
+Use **Accounts** to record starting Cash and Bank balances without counting them as income. FinanceFlow blocks an edit or deletion if it introduces or worsens a shortfall later in either account. The last successful transaction or transfer deletion can be undone in the current session.
+
+Monthly insights compare recorded expenses through the same day in both months and link back to the matching expenses. They report higher, lower, or unchanged spending, not whether a long-term plan is on track.
+
 ## Roadmap
 
 Monthly budgets and reports, recurring bills with separate planned and paid states, and explainable spending insights.

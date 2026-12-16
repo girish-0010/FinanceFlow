@@ -82,3 +82,17 @@ class Transfer(models.Model):
             models.CheckConstraint(condition=models.Q(direction__in=['CASH_TO_ONLINE', 'ONLINE_TO_CASH']),
                                    name='valid_transfer_direction'),
         ]
+
+
+class OpeningBalance(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='opening_balances')
+    account = models.CharField(max_length=4, choices=[('CASH', 'Cash'), ('BANK', 'Bank')])
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    date = models.DateField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'account'], name='one_opening_balance_per_account'),
+            models.CheckConstraint(condition=models.Q(amount__gte=0), name='nonnegative_opening_balance'),
+            models.CheckConstraint(condition=models.Q(account__in=['CASH', 'BANK']), name='valid_opening_account'),
+        ]

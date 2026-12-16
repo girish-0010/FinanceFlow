@@ -289,3 +289,59 @@ class ExpenseFundsTests(TestCase):
     def test_income_addition_is_not_limited_by_account_balance(self):
         data = {**self.entry('100000'), 'transaction_type': 'INCOME'}
         self.assertRedirects(self.client.post(reverse('add_expense'), data), reverse('index'))
+
+
+class ReleasePolishTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user('release-owner')
+        self.client.force_login(self.user)
+
+    def test_opening_balance_does_not_change_income(self):
+        from .funds import tracked_funds
+        self.assertRedirects(self.client.post(reverse('accounts'), {
+            'account': 'BANK', 'amount': '42000', 'date': '2025-05-01',
+        }), reverse('accounts'))
+        self.assertEqual(tracked_funds(self.user, date(2025, 5, 9))['BANK'], Decimal('42000'))
+        view = self.client.get(reverse('index'), {'month': '2025-05'})
+        self.assertEqual(view.context['income'], Decimal('0'))
+
+    def test_cannot_delete_or_reduce_deposit_that_funded_transfer(self):
+        from .models import Transfer
+        deposit = Expense.objects.create(user=self.user, title='Deposit', amount='200', account='BANK',
+                                          transaction_type='INCOME', date=date(2025, 5, 1))
+        Transfer.objects.create(user=self.user, direction='ONLINE_TO_CASH', amount='180', date=date(2025, 5, 3))
+        denied = self.client.post(reverse('delete_expense', args=[deposit.pk]), follow=True)
+        self.assertContains(denied, 'would leave Bank short')
+        denied = self.client.post(reverse('edit_expense', args=[deposit.pk]), {
+            'title': 'Deposit', 'account': 'BANK', 'amount': '100', 'date': '2025-05-01',
+            'transaction_type': 'INCOME',
+        })
+        self.assertContains(denied, 'would leave Bank short')
+        deposit.refresh_from_db()
+        self.assertEqual(deposit.amount, Decimal('200'))
+
+    def test_can_undo_last_delete_once(self):
+        item = Expense.objects.create(user=self.user, title='Extra income', amount='30', account='CASH',
+                                       transaction_type='INCOME', date=date(2025, 5, 1))
+        self.client.post(reverse('delete_expense', args=[item.pk]))
+        self.assertFalse(Expense.objects.filter(user=self.user).exists())
+        self.assertEqual(self.client.get(reverse('undo_delete')).status_code, 405)
+        self.client.post(reverse('undo_delete'))
+        self.client.post(reverse('undo_delete'))
+        self.assertEqual(Expense.objects.filter(user=self.user, title='Extra income').count(), 1)
+
+    def test_lower_steady_and_higher_insights_compare_same_days(self):
+        from .insights import spending_insight
+        food = Category.objects.create(name='Food', user=self.user)
+        for when, amt in [(date(2025, 4, 2), '100'), (date(2025, 4, 29), '9900'), (date(2025, 5, 2), '80')]:
+            Expense.objects.create(user=self.user, title='Lunch', amount=amt, category=food, date=when)
+        month, today = date(2025, 5, 1), date(2025, 5, 10)
+        result = spending_insight(self.user, month, today)
+        self.assertEqual(result['tone'], 'lower')
+        self.assertEqual(result['change'], Decimal('20'))
+        self.assertEqual(result['driver']['previous_total'], Decimal('100'))
+        record = Expense.objects.get(user=self.user, date=date(2025, 5, 2))
+        for amount, tone in [('100', 'steady'), ('130', 'higher')]:
+            record.amount = amount
+            record.save()
+            self.assertEqual(spending_insight(self.user, month, today)['tone'], tone)

@@ -13,6 +13,9 @@ from django.views.decorators.http import require_POST
 
 from .forms import ExpenseForm
 from .funds import tracked_funds
+from .insights import spending_insight
+from .ledger import worsening_shortfall
+from .undo import remember
 from .models import Category, Expense, SavingsContribution, Transfer
 
 
@@ -39,6 +42,14 @@ def index(request):
     spending = totals.get('EXPENSE', Decimal('0'))
     search = request.GET.get('search', '').strip()[:200]
     entries = period.select_related('category').order_by('-date', '-pk')
+    through = request.GET.get('through', '')
+    if scope == 'month' and through.isascii() and through.isdecimal() and len(through) <= 2 and 1 <= int(through) <= 31:
+        entries = entries.filter(date__day__lte=int(through))
+    else:
+        through = ''
+    expense_only = request.GET.get('kind') == 'expense'
+    if expense_only:
+        entries = entries.filter(transaction_type='EXPENSE')
     if search:
         entries = entries.filter(title__icontains=search)
     category = request.GET.get('category', '')
@@ -71,7 +82,8 @@ def index(request):
         directions = [value for value, label in Transfer.DIRECTIONS if search.casefold() in label.casefold()]
         transfers = transfers.filter(Q(note__icontains=search) | Q(direction__in=directions))
     return render(request, 'tracker/index.html', {
-        'transfers': transfers[:10],
+        'transfers': transfers[:10], 'through': through, 'expense_only': expense_only,
+        'insight': spending_insight(request.user, selected, today) if scope == 'month' else None,
         'entries': entries[:100], 'count': entries.count(), 'income': income, 'income_accounts': income_accounts, 'expense': spending,
         'balance': income - spending, 'available': income - spending - saved, 'saved': saved, 'categories': categories, 'breakdown': breakdown, 'chart': chart,
         'selected': selected, 'scope': scope, 'search': search, 'category': category,
@@ -106,6 +118,8 @@ def transaction_form(request, entry=None):
                 if transaction.amount > available:
                     label = transaction.get_account_display()
                     form.add_error('amount', f'This expense exceeds the tracked {label} balance (₹{available:,.2f} available on that date).')
+        if not form.errors and (warning := worsening_shortfall(request.user, entry, transaction)):
+            form.add_error(None, warning)
         if not form.errors:
             transaction.save()
             messages.success(request, 'Transaction updated.' if entry else 'Transaction added.')
@@ -116,9 +130,16 @@ def transaction_form(request, entry=None):
 
 @login_required
 @require_POST
+@transaction.atomic
 def delete_expense(request, pk):
-    get_object_or_404(Expense, pk=pk, user=request.user).delete()
-    messages.success(request, 'Transaction deleted.')
+    get_user_model().objects.select_for_update().get(pk=request.user.pk)
+    entry = get_object_or_404(Expense, pk=pk, user=request.user)
+    if warning := worsening_shortfall(request.user, previous=entry):
+        messages.error(request, warning)
+    else:
+        remember(request, entry)
+        entry.delete()
+        messages.success(request, 'Transaction deleted. You can undo the last deletion.')
     return redirect('index')
 
 
