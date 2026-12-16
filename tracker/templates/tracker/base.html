@@ -1,112 +1,83 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FinanceFlow | Dark</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
-    
-    <style>
-        body {
-            background-color: #121212; /* Deep Dark */
-            color: #e0e0e0;
-            font-family: 'Inter', sans-serif;
-        }
-        .card {
-            background-color: #1e1e1e;
-            border: 1px solid #333;
-            border-radius: 12px;
-        }
-        .navbar {
-            background-color: #1e1e1e !important;
-            border-bottom: 1px solid #333;
-        }
-        .table {
-            color: #e0e0e0;
-        }
-        .btn-primary {
-            background-color: #bb86fc; /* Sleek Purple accent */
-            border: none;
-        }
-        .brand-logo {
-    font-size: 1.5rem;
-    font-weight: 800;
-    background: linear-gradient(45deg, #bb86fc, #03dac6);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    letter-spacing: -1px;
-}
-
-input::placeholder {
-  color: white !important;
-}
-    </style>
-</head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinanceFlow</title>
 <script>
-    // Wait 3 seconds, then fade out the alert
-    setTimeout(function() {
-        let alert = document.querySelector('.alert');
-        if (alert) {
-            let bsAlert = new bootstrap.Alert(alert);
-            bsAlert.close();
-        }
-    }, 3000);
+(() => {
+  const system=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+  try {
+    const saved=localStorage.getItem('financeflow-theme');
+    document.documentElement.dataset.bsTheme=['light','dark'].includes(saved)?saved:system;
+  } catch (_) {document.documentElement.dataset.bsTheme=system;}
+})();
 </script>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+{% include 'tracker/theme.css' %}
+</style>
+</head>
 <body>
-
-    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
-        <div class="container">
-            <a class="navbar-brand brand-logo" href="#">FinanceFlow</a>
-            <ul class="navbar-nav ms-auto">
-    <ul class="navbar-nav ms-auto align-items-center">
-    {% if user.is_authenticated %}
-        <li class="nav-item me-3">
-            <span class="text-white">Namaste,</span>
-            <span class="text-primary-50 fw-bold">{{ user.username }}</span>
-        </li>
-        <li class="nav-item">
-            
-            <form action="{% url 'logout' %}" method="post" class="d-inline">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-outline-danger btn-sm px-3 border-secondary shadow-sm" 
-                        style="border-radius: 8px; background: rgba(220, 53, 69, 0.1);">
-                    Logout
-                </button>
-            </form>
-        </li>
-    {% else %}
-        <li class="nav-item">
-            <a class="btn btn-primary btn-sm px-4" href="{% url 'login' %}">Login</a>
-        </li>
-    {% endif %}
-</ul>
-</ul>
-        </div>
-    </nav>
-
-    <div class="container">
-        <div class="container mt-3">
-    {% if messages %}
-        {% for message in messages %}
-            <div class="alert alert-{{ message.tags }} alert-dismissible fade show bg-dark text-white border-secondary shadow" role="alert">
-                <!-- Icon logic based on message type -->
-                {% if message.tags == 'success' %} ✅ 
-                {% elif message.tags == 'info' %} ℹ️ 
-                {% elif message.tags == 'warning' %} ⚠️ 
-                {% endif %}
-                
-                {{ message }}
-                
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        {% endfor %}
-    {% endif %}
-</div>
-        {% block content %}
-        {% endblock %}
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<aside class="side" aria-label="FinanceFlow navigation">
+  <a class="brand" href="{% url 'index' %}"><span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 21l6-6 5 3 8-10M19 8h6v6" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Finance<span class="brand-accent">Flow</span><small>FINANCE TRACKER</small></span></a>
+  <p class="side-heading">WORKSPACE</p>
+  <nav class="side-links" aria-label="Dashboard sections">
+    <a href="{% url 'index' %}"><span aria-hidden="true">◫</span> Overview</a>
+    <a href="{% url 'index' %}#insights"><span aria-hidden="true">◈</span> Insights</a>
+    <a href="{% url 'index' %}#transactions"><span aria-hidden="true">≡</span> Transactions</a>
+    <a href="{% url 'savings' %}"><span aria-hidden="true">◎</span> Savings</a>
+    <a href="{% url 'transfers' %}"><span aria-hidden="true">⇄</span> Transfers</a>
+    <a href="{% url 'accounts' %}"><span aria-hidden="true">▤</span> Accounts</a>
+  </nav>
+  <div class="side-bottom"><button id="theme-toggle" class="side-link theme-switch" type="button" aria-label="Light mode" aria-pressed="false"><span aria-hidden="true">☼</span><span id="theme-toggle-label">Light mode</span></button>
+  {% if user.is_authenticated %}
+    <div class="account-card"><span class="avatar" aria-hidden="true">{{ user.username|slice:":1"|upper }}</span><div><strong>{{ user.username }}</strong><small>Personal workspace</small></div></div>
+    <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="side-link" type="submit"><span aria-hidden="true">↪</span> Sign out</button></form>
+  {% else %}
+    <a class="side-link" href="{% url 'login' %}"><span aria-hidden="true">↪</span> Sign in</a>
+  {% endif %}
+  </div>
+</aside>
+<main id="main-content" class="workspace">
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible save-feedback" role="status">{{ message }}<button class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+  {% endfor %}
+  {% if request.session.financeflow_undo %}
+  <form method="post" action="{% url 'undo_delete' %}" class="mb-3">{% csrf_token %}<button class="btn btn-sm btn-outline-light">Undo last deletion</button></form>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<script>
+(() => {
+  const nav = document.querySelector('.side-links');
+  const theme=document.getElementById('theme-toggle');
+  const syncTheme=()=>{
+    const light=document.documentElement.dataset.bsTheme==='light';
+    theme.setAttribute('aria-pressed',String(light));
+    document.getElementById('theme-toggle-label').textContent=light?'Light mode on':'Light mode off';
+  };
+  theme.onclick=()=>{
+    const next=document.documentElement.dataset.bsTheme==='light'?'dark':'light';
+    document.documentElement.dataset.bsTheme=next;
+    try {localStorage.setItem('financeflow-theme',next);} catch (_) {}
+    syncTheme();
+    window.dispatchEvent(new Event('financeflow-theme'));
+  };
+  syncTheme();
+  if (!nav) return;
+  const sync = () => {
+    for (const a of nav.querySelectorAll('a')) {
+      const url = new URL(a.href);
+      if (url.pathname === location.pathname && url.hash === location.hash) a.setAttribute('aria-current','location');
+      else a.removeAttribute('aria-current');
+    }
+  };
+  window.addEventListener('hashchange', sync);
+  sync();
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

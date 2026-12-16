@@ -1,0 +1,13 @@
+{% extends 'tracker/base.html' %}
+{% block content %}
+<header class="ff-header mb-4"><div><p class="eyebrow mb-2">Starting point</p><h1 class="ff-heading">Account balances</h1>
+<p class="ff-muted">Enter what you already had in Cash or Bank before you started tracking. It isn’t income.</p></div></header>
+<div class="ff-charts">
+<section class="ff-card"><h2 class="h5">Tracked today</h2>
+<p><strong>Cash</strong> ₹{{ funds.CASH|floatformat:2 }} · <strong>Bank</strong> ₹{{ funds.BANK|floatformat:2 }}</p>
+{% for opening in openings %}<div class="ff-entry"><span>{{ opening.get_account_display }} opening balance · {{ opening.date|date:"d M Y" }}</span><strong>₹{{ opening.amount|floatformat:2 }}</strong></div>{% empty %}<p class="ff-muted mb-0">No opening balances set yet.</p>{% endfor %}</section>
+<section class="form-surface"><h2 class="h5 mb-3">Set an opening balance</h2><form method="post">{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}<div class="mb-3">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<p class="text-warning" role="alert">{{ error }}</p>{% endfor %}</div>{% endfor %}
+<button class="btn btn-primary">Save opening balance</button></form>
+<p class="ff-muted small mt-3 mb-0">Saving replaces the starting amount for that account. If changing it would cause a later shortfall, the app won’t save it.</p></section></div>
+{% endblock %}
