@@ -30,6 +30,7 @@ def index(request):
     if scope == 'month':
         saved_period = saved_period.filter(added_on__month=selected.month)
     saved = saved_period.aggregate(total=Sum('amount'))['total'] or Decimal('0')
+    income_accounts = {row['account']:row['total'] for row in period.filter(transaction_type='INCOME').values('account').annotate(total=Sum('amount'))}
     totals = {row['transaction_type']: row['total'] for row in period.values('transaction_type').annotate(total=Sum('amount'))}
     income = totals.get('INCOME', Decimal('0'))
     spending = totals.get('EXPENSE', Decimal('0'))
@@ -68,7 +69,7 @@ def index(request):
         transfers = transfers.filter(Q(note__icontains=search) | Q(direction__in=directions))
     return render(request, 'tracker/index.html', {
         'transfers': transfers[:10],
-        'entries': entries[:100], 'count': entries.count(), 'income': income, 'expense': spending,
+        'entries': entries[:100], 'count': entries.count(), 'income': income, 'income_accounts': income_accounts, 'expense': spending,
         'balance': income - spending, 'available': income - spending - saved, 'saved': saved, 'categories': categories, 'breakdown': breakdown, 'chart': chart,
         'selected': selected, 'scope': scope, 'search': search, 'category': category,
     })

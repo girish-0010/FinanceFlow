@@ -2,6 +2,7 @@
 {% block content %}
 <header class="ff-header mb-4"><div><p class="eyebrow mb-2">Move money</p><h1 class="ff-heading mb-2">Transfers</h1>
 <p class="ff-muted mb-0">Track cash deposits and withdrawals without changing your income, expenses, or savings.</p></div></header>
+<div class="period-strip mb-3"><strong>Tracked balances today</strong> · Cash ₹{{ funds.CASH|floatformat:2 }} · Bank ₹{{ funds.BANK|floatformat:2 }}<p class="ff-muted small mb-0 mt-1">Only transactions assigned to Cash or Bank count toward these balances. Assign older entries if they’re still Unassigned.</p></div>
 <div class="ff-charts">
 <section class="ff-card" aria-labelledby="transfer-history"><h2 class="h5" id="transfer-history">Transfer history</h2>
 <p class="ff-muted small">Showing the latest 100 transfers.</p>

@@ -31,6 +31,6 @@ class Command(BaseCommand):
                 ('Streaming', 'EXPENSE', 'Subscriptions', '499.00'),
             ]:
                 Expense.objects.create(user=user, title=title, transaction_type=kind,
-                                       category=categories[category], amount=value, date=month)
+                                       category=categories[category], amount=value, date=month, account="BANK")
             month = (month - timedelta(days=1)).replace(day=1)
         self.stdout.write(f'Local demo username: {username}\nLocal demo password: {password}')

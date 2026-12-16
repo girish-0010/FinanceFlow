@@ -17,7 +17,7 @@
   </div>
 </form>
 <div class="ff-grid mb-4">
-  <div class="ff-card kpi kpi-in"><div class="kpi-label"><span aria-hidden="true">↗</span>Income</div><strong>₹{{ income|floatformat:2 }}</strong><small>Money in</small></div>
+  <div class="ff-card kpi kpi-in"><div class="kpi-label"><span aria-hidden="true">↗</span>Income</div><strong>₹{{ income|floatformat:2 }}</strong><small>Cash: ₹{{ income_accounts.CASH|default_if_none:0|floatformat:2|default:'0.00' }} · Bank: ₹{{ income_accounts.BANK|default_if_none:0|floatformat:2|default:'0.00' }}{% if income_accounts.UNASSIGNED %}<br>Unassigned: ₹{{ income_accounts.UNASSIGNED|floatformat:2 }}{% endif %}</small></div>
   <div class="ff-card kpi kpi-out"><div class="kpi-label"><span aria-hidden="true">↘</span>Expenses</div><strong>₹{{ expense|floatformat:2 }}</strong><small>Money out</small></div>
   <div class="ff-card kpi kpi-net"><div class="kpi-label"><span aria-hidden="true">≈</span>Available to spend</div><strong>₹{{ available|floatformat:2 }}</strong><small>Net before savings: ₹{{ balance|floatformat:2 }} · Set aside: ₹{{ saved|floatformat:2 }}</small></div>
 </div>
@@ -50,7 +50,7 @@
     </div>
   </form>
   {% for entry in entries %}<article class="ff-entry">
-    <div><strong>{{ entry.title }}</strong><div class="ff-muted small">{{ entry.date|date:"d M Y" }} · {{ entry.category.name|default:"Uncategorized" }} · {{ entry.get_transaction_type_display }}</div>{% if entry.description %}<details class="entry-note"><summary>Note</summary><p>{{ entry.description }}</p></details>{% endif %}</div>
+    <div><strong>{{ entry.title }}</strong><div class="ff-muted small">{{ entry.date|date:"d M Y" }} · {{ entry.category.name|default:"Uncategorized" }} · {{ entry.get_transaction_type_display }} · {{ entry.get_account_display }}</div>{% if entry.description %}<details class="entry-note"><summary>Note</summary><p>{{ entry.description }}</p></details>{% endif %}</div>
     <div class="ff-actions"><strong>{% if entry.transaction_type == 'INCOME' %}+{% else %}−{% endif %}₹{{ entry.amount|floatformat:2 }}</strong>
       <a href="{% url 'edit_expense' entry.pk %}" class="btn btn-sm btn-outline-light">Edit</a>
       <form action="{% url 'delete_expense' entry.pk %}" method="post" onsubmit="return confirm('Delete this transaction?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button></form>

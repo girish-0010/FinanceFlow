@@ -51,7 +51,7 @@ class DashboardTests(TestCase):
 
     def test_foreign_category_and_nonpositive_amount_are_rejected(self):
         url = reverse('add_expense')
-        data = {'title': 'Coffee', 'date': '2025-05-07', 'transaction_type': 'EXPENSE'}
+        data = {'title': 'Coffee', 'date': '2025-05-07', 'transaction_type': 'EXPENSE', 'account': 'BANK'}
         response = self.client.post(url, {**data, 'amount': '10', 'category': self.private.pk})
         self.assertIn('category', response.context['form'].errors)
         response = self.client.post(url, {**data, 'amount': '0', 'category': self.food.pk})
@@ -185,7 +185,7 @@ class TransferTests(TestCase):
 
     def test_transfer_is_visible_but_does_not_change_totals(self):
         from .models import Transfer
-        Expense.objects.create(user=self.owner, title='Pay', transaction_type='INCOME', amount='5000', date=date(2025, 5, 7))
+        Expense.objects.create(user=self.owner, title='Pay', transaction_type='INCOME', amount='5000', account='CASH', date=date(2025, 5, 7))
         self.assertRedirects(self.client.post(reverse('transfers'), {
             'direction': 'CASH_TO_ONLINE', 'amount': '1500', 'date': '2025-05-08', 'note': 'Cash deposit',
         }), reverse('transfers'))
@@ -198,6 +198,7 @@ class TransferTests(TestCase):
 
     def test_reverse_transfer_and_invalid_amount(self):
         from .models import Transfer
+        Expense.objects.create(user=self.owner, title='Deposit', transaction_type='INCOME', amount='1000', account='BANK', date=date(2025, 5, 6))
         data = {'direction': 'ONLINE_TO_CASH', 'amount': '0', 'date': '2025-05-07'}
         self.assertEqual(self.client.post(reverse('transfers'), data).status_code, 200)
         self.assertFalse(Transfer.objects.exists())
@@ -212,3 +213,41 @@ class TransferTests(TestCase):
         self.assertEqual(self.client.get(reverse('transfer_edit', args=[entry.pk])).status_code, 404)
         self.assertEqual(self.client.get(reverse('transfer_delete', args=[entry.pk])).status_code, 405)
         self.assertEqual(self.client.post(reverse('transfer_delete', args=[entry.pk])).status_code, 404)
+
+
+class TransferFundsTests(TestCase):
+    def setUp(self):
+        self.owner = get_user_model().objects.create_user('funds-owner')
+        self.client.force_login(self.owner)
+        Expense.objects.create(user=self.owner, title='Pay', transaction_type='INCOME', amount='42000',
+                               account='BANK', date=date(2025, 5, 7))
+
+    def test_overdraw_is_rejected_and_full_balance_can_be_moved(self):
+        from .models import Transfer
+        from .funds import tracked_funds
+        data = {'direction': 'ONLINE_TO_CASH', 'date': '2025-05-08'}
+        denied = self.client.post(reverse('transfers'), {**data, 'amount': '100000'})
+        self.assertContains(denied, 'This transfer exceeds the tracked Bank balance')
+        self.assertFalse(Transfer.objects.filter(user=self.owner).exists())
+        self.assertRedirects(self.client.post(reverse('transfers'), {**data, 'amount': '42000'}), reverse('transfers'))
+        self.assertEqual(tracked_funds(self.owner, date(2025, 5, 8)), {'CASH': Decimal('42000'), 'BANK': Decimal('0')})
+
+    def test_funds_from_another_user_or_later_day_do_not_count(self):
+        from .models import Transfer
+        other = get_user_model().objects.create_user('funds-other')
+        Expense.objects.create(user=other, title='Other income', transaction_type='INCOME', amount='100000',
+                               account='BANK', date=date(2025, 5, 6))
+        response = self.client.post(reverse('transfers'), {'direction': 'ONLINE_TO_CASH',
+                                    'date': '2025-05-06', 'amount': '10'})
+        self.assertContains(response, 'This transfer exceeds the tracked Bank balance')
+        self.assertFalse(Transfer.objects.exists())
+
+    def test_income_breakdown_and_transfer_do_not_double_count(self):
+        Expense.objects.create(user=self.owner, title='Cash gift', transaction_type='INCOME', amount='500',
+                               account='CASH', date=date(2025, 5, 7))
+        self.client.post(reverse('transfers'), {'direction': 'CASH_TO_ONLINE', 'date': '2025-05-08', 'amount': '400'})
+        response = self.client.get(reverse('index'), {'month': '2025-05'})
+        self.assertEqual(response.context['income'], Decimal('42500'))
+        self.assertEqual(response.context['income_accounts']['CASH'], Decimal('500'))
+        self.assertEqual(response.context['income_accounts']['BANK'], Decimal('42000'))
+        self.assertEqual(response.context['available'], Decimal('42500'))
