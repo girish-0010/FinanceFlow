@@ -1,24 +1,11 @@
 {% extends 'tracker/base.html' %}
 {% block content %}
-<style>
-.ff-header,.ff-controls,.ff-entry{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-.ff-heading{font-weight:700;letter-spacing:-.045em}.ff-muted{color:#b8b8c8}
-.ff-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
-.ff-charts{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:1rem}
-.ff-card{background:#1c1c27;border:1px solid #363645;border-radius:1rem;padding:1.15rem;min-width:0}
-.ff-chart{height:240px;position:relative}.ff-entry{border-top:1px solid #363645;padding:.9rem 0}
-.ff-entry strong,.ff-grid strong{overflow-wrap:anywhere}.ff-grid strong{font-size:clamp(1.3rem,3vw,2rem)}
-.ff-actions{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
-.ff-list{padding-left:0;list-style:none}
-@media(max-width:700px){.ff-charts{grid-template-columns:1fr}.ff-grid{gap:.5rem}.ff-card{padding:.85rem}}
-@media(max-width:420px){.ff-grid{grid-template-columns:1fr}}
-</style>
 <header class="ff-header mb-4">
-  <div><p class="ff-muted mb-1">YOUR MONEY AT A GLANCE</p><h1 class="ff-heading mb-1">Financial overview</h1>
+  <div><p class="eyebrow mb-2">Personal dashboard</p><h1 class="ff-heading mb-1">Financial overview</h1>
   <p class="ff-muted mb-0">{% if scope == 'year' %}{{ selected|date:"Y" }}{% else %}{{ selected|date:"F Y" }}{% endif %}</p></div>
   <a class="btn btn-primary" href="{% url 'add_expense' %}">+ Add transaction</a>
 </header>
-<form class="ff-controls mb-4" method="get">
+<form class="ff-controls period-strip mb-4" method="get">
   <div class="ff-actions">
     <label for="period-month">Reporting period</label><input id="period-month" name="month" type="month" value="{{ selected|date:'Y-m' }}" class="form-control w-auto">
     <label class="visually-hidden" for="period-scope">View by</label>
@@ -30,20 +17,20 @@
   </div>
 </form>
 <div class="ff-grid mb-4">
-  <div class="ff-card"><div class="ff-muted">Income</div><strong>₹{{ income|floatformat:2 }}</strong></div>
-  <div class="ff-card"><div class="ff-muted">Expenses</div><strong>₹{{ expense|floatformat:2 }}</strong></div>
-  <div class="ff-card"><div class="ff-muted">Net for period</div><strong>₹{{ balance|floatformat:2 }}</strong></div>
+  <div class="ff-card kpi kpi-in"><div class="kpi-label"><span aria-hidden="true">↗</span>Income</div><strong>₹{{ income|floatformat:2 }}</strong><small>Money in</small></div>
+  <div class="ff-card kpi kpi-out"><div class="kpi-label"><span aria-hidden="true">↘</span>Expenses</div><strong>₹{{ expense|floatformat:2 }}</strong><small>Money out</small></div>
+  <div class="ff-card kpi kpi-net"><div class="kpi-label"><span aria-hidden="true">≈</span>Net for period</div><strong>₹{{ balance|floatformat:2 }}</strong><small>Income minus expenses</small></div>
 </div>
-<div class="ff-charts mb-4">
-  <section class="ff-card"><h2 class="h5">Income vs expenses</h2>
+<div class="ff-charts mb-4" id="insights">
+  <section class="ff-card"><div class="chart-heading"><div><h2 class="h5">Income vs expenses</h2><p>Compare what came in and what went out.</p></div></div>
     {% if income or expense %}<div class="ff-chart"><canvas id="trend" aria-label="Income and expenses for the selected period" role="img"></canvas></div>
     {% else %}<p class="ff-muted mb-0">No transactions yet for this period.</p>{% endif %}
   </section>
-  <section class="ff-card"><h2 class="h5">Spending by category</h2>
-    {% if breakdown %}<div class="ff-chart"><canvas id="categories-chart" aria-label="Spending by category; the same figures are listed below" role="img"></canvas></div>
+  <section class="ff-card"><div class="chart-heading"><div><h2 class="h5">Spending by category</h2><p>Pick a category to see its transactions.</p></div></div>
+    {% if breakdown %}<div class="ff-chart mix-chart"><canvas id="categories-chart" aria-label="Spending by category; the same figures are listed below" role="img"></canvas></div>
       <ul class="ff-list mb-0">{% for item in breakdown %}<li class="d-flex justify-content-between gap-2 py-1">
-        <a class="link-light" href="?month={{ selected|date:'Y-m' }}&amp;scope={{ scope }}&amp;category={{ item.key }}#transactions">{{ item.label }}</a>
-        <span>₹{{ item.total|floatformat:2 }}</span>
+        <a class="link-light category-name" href="?month={{ selected|date:'Y-m' }}&amp;scope={{ scope }}&amp;category={{ item.key }}#transactions">{{ item.label }}</a>
+        <span class="category-amount">₹{{ item.total|floatformat:2 }} <small>{% widthratio item.total expense 100 %}%</small></span>
       </li>{% endfor %}</ul>
     {% else %}<p class="ff-muted mb-0">No expenses to break down.</p>{% endif %}
   </section>
@@ -73,26 +60,6 @@
 {{ chart|json_script:"report-data" }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
 <script>
-if (window.Chart) {
-  const data = JSON.parse(document.getElementById('report-data').textContent);
-  Chart.defaults.color = '#c6c6d7';
-  const trend = document.getElementById('trend');
-  if (trend) new Chart(trend, {type:'bar', data:{labels:data.trend.labels,datasets:[
-    {label:'Income',data:data.trend.income.map(Number),backgroundColor:'#6cdcb4',borderRadius:4},
-    {label:'Expenses',data:data.trend.expenses.map(Number),backgroundColor:'#b998ff',borderRadius:4}
-  ]},options:{maintainAspectRatio:false,scales:{y:{beginAtZero:true}}}});
-  const categories = document.getElementById('categories-chart');
-  if (categories) new Chart(categories, {type:'doughnut', data:{
-    labels:data.categories.map(x=>x.label),datasets:[{data:data.categories.map(x=>Number(x.value)),
-    backgroundColor:data.categories.map((_,i)=>['#b998ff','#6cdcb4','#ffc286','#ff92af','#88b9ff'][i%5]),borderWidth:0}]
-  },options:{maintainAspectRatio:false,plugins:{legend:{display:false}},onClick:(_,segments)=>{
-    if (!segments.length) return;
-    const url = new URL(location.href);
-    url.searchParams.set('category', data.categories[segments[0].index].key);
-    url.searchParams.delete('search');
-    url.hash = 'transactions';
-    location.assign(url);
-  }}});
-}
+{% include 'tracker/chart-ui.js' %}
 </script>
 {% endblock %}
