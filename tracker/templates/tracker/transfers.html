@@ -1,0 +1,25 @@
+{% extends 'tracker/base.html' %}
+{% block content %}
+<header class="ff-header mb-4"><div><p class="eyebrow mb-2">Move money</p><h1 class="ff-heading mb-2">Transfers</h1>
+<p class="ff-muted mb-0">Track cash deposits and withdrawals without changing your income, expenses, or savings.</p></div></header>
+<div class="ff-charts">
+<section class="ff-card" aria-labelledby="transfer-history"><h2 class="h5" id="transfer-history">Transfer history</h2>
+<p class="ff-muted small">Showing the latest 100 transfers.</p>
+{% for entry in transfers %}
+<article class="ff-entry">
+<div><strong>{{ entry.get_direction_display }}</strong><div class="ff-muted small">{{ entry.date|date:"d M Y" }} · Transfer</div>
+{% if entry.note %}<details class="entry-note"><summary>Note</summary><p>{{ entry.note }}</p></details>{% endif %}</div>
+<div class="ff-actions"><strong>₹{{ entry.amount|floatformat:2 }}</strong><a class="btn btn-sm btn-outline-light" href="{% url 'transfer_edit' entry.pk %}#transfer-form">Edit</a>
+<form method="post" action="{% url 'transfer_delete' entry.pk %}" onsubmit="return confirm('Remove this transfer record?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Remove</button></form></div>
+</article>
+{% empty %}<p class="ff-muted mb-0">No transfers recorded yet.</p>{% endfor %}
+</section>
+<section class="form-surface align-self-start" id="transfer-form"><h2 class="h5 mb-3">{% if editing %}Edit transfer{% else %}Record a transfer{% endif %}</h2>
+<form method="post">{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}<div class="mb-3">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<p class="text-warning mt-1 mb-0" role="alert">{{ error }}</p>{% endfor %}</div>{% endfor %}
+<button class="btn btn-primary w-100">{% if editing %}Save changes{% else %}Log transfer{% endif %}</button>
+{% if editing %}<a class="btn btn-link w-100" href="{% url 'transfers' %}">Cancel</a>{% endif %}
+</form>
+<p class="ff-muted small mb-0 mt-3">This records a move you already made. FinanceFlow doesn’t transfer money or connect to your bank.</p></section>
+</div>
+{% endblock %}

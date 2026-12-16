@@ -60,3 +60,23 @@ class SavingsContribution(models.Model):
     class Meta:
         ordering = ['-added_on', '-pk']
         constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name='positive_savings_contribution')]
+
+
+class Transfer(models.Model):
+    DIRECTIONS = [
+        ('CASH_TO_ONLINE', 'Cash → Online / Bank'),
+        ('ONLINE_TO_CASH', 'Online / Bank → Cash'),
+    ]
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='finance_transfers')
+    direction = models.CharField(max_length=14, choices=DIRECTIONS)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    date = models.DateField()
+    note = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ['-date', '-pk']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name='positive_transfer_amount'),
+            models.CheckConstraint(condition=models.Q(direction__in=['CASH_TO_ONLINE', 'ONLINE_TO_CASH']),
+                                   name='valid_transfer_direction'),
+        ]

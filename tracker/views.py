@@ -4,13 +4,13 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import ExpenseForm
-from .models import Category, Expense, SavingsContribution
+from .models import Category, Expense, SavingsContribution, Transfer
 
 
 @login_required
@@ -60,7 +60,14 @@ def index(request):
                   'expenses': [str(buckets[day]['EXPENSE']) for day in keys]},
         'categories': [{'label': row['label'], 'value': str(row['total']), 'key': row['key']} for row in breakdown],
     }
+    transfers = Transfer.objects.filter(user=request.user, date__year=selected.year)
+    if scope == 'month':
+        transfers = transfers.filter(date__month=selected.month)
+    if search:
+        directions = [value for value, label in Transfer.DIRECTIONS if search.casefold() in label.casefold()]
+        transfers = transfers.filter(Q(note__icontains=search) | Q(direction__in=directions))
     return render(request, 'tracker/index.html', {
+        'transfers': transfers[:10],
         'entries': entries[:100], 'count': entries.count(), 'income': income, 'expense': spending,
         'balance': income - spending, 'available': income - spending - saved, 'saved': saved, 'categories': categories, 'breakdown': breakdown, 'chart': chart,
         'selected': selected, 'scope': scope, 'search': search, 'category': category,

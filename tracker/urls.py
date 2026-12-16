@@ -1,7 +1,11 @@
 from django.urls import path
-from . import savings_views, views
+from . import savings_views, transfers, views
 
 urlpatterns=[
+    path('transfers/', transfers.transfers, name='transfers'),
+    path('transfers/<int:pk>/edit/', transfers.transfers, name='transfer_edit'),
+    path('transfers/<int:pk>/delete/', transfers.transfer_delete, name='transfer_delete'),
+
     path('savings/', savings_views.savings, name='savings'),
     path('savings/<int:pk>/edit/', savings_views.savings, name='savings_edit'),
     path('savings/<int:pk>/contribute/', savings_views.contribute, name='savings_contribute'),

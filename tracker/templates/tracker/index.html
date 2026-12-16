@@ -56,6 +56,8 @@
       <form action="{% url 'delete_expense' entry.pk %}" method="post" onsubmit="return confirm('Delete this transaction?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button></form>
     </div>
   </article>{% empty %}<p class="ff-muted mb-0">No matching transactions.</p>{% endfor %}
+<div class="ff-header mb-2 mt-4"><div><h3 class="h6 mb-1">Transfers</h3><p class="ff-muted small mb-0">Money moved between cash and online. Not included in totals.</p></div><a class="btn btn-sm btn-outline-light" href="{% url 'transfers' %}">Log or view transfers</a></div>
+{% for transfer in transfers %}<article class="ff-entry"><div><strong>{{ transfer.get_direction_display }}</strong><div class="ff-muted small">{{ transfer.date|date:"d M Y" }}{% if transfer.note %} · {{ transfer.note }}{% endif %}</div></div><strong>₹{{ transfer.amount|floatformat:2 }}</strong></article>{% empty %}<p class="ff-muted small mb-0">No transfers in this period.</p>{% endfor %}
 </section>
 {{ chart|json_script:"report-data" }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>

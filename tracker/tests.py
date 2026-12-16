@@ -175,3 +175,40 @@ class DashboardSavingsTests(TestCase):
         self.assertContains(month, 'Available to spend')
         year = self.client.get(reverse('index'), {'month': '2025-05', 'scope': 'year'})
         self.assertEqual(year.context['available'], Decimal('2250'))
+
+
+class TransferTests(TestCase):
+    def setUp(self):
+        self.owner = get_user_model().objects.create_user('transfer-owner')
+        self.other = get_user_model().objects.create_user('transfer-other')
+        self.client.force_login(self.owner)
+
+    def test_transfer_is_visible_but_does_not_change_totals(self):
+        from .models import Transfer
+        Expense.objects.create(user=self.owner, title='Pay', transaction_type='INCOME', amount='5000', date=date(2025, 5, 7))
+        self.assertRedirects(self.client.post(reverse('transfers'), {
+            'direction': 'CASH_TO_ONLINE', 'amount': '1500', 'date': '2025-05-08', 'note': 'Cash deposit',
+        }), reverse('transfers'))
+        self.assertTrue(Transfer.objects.filter(user=self.owner, amount=Decimal('1500')).exists())
+        response = self.client.get(reverse('index'), {'month': '2025-05'})
+        self.assertContains(response, 'Cash deposit')
+        self.assertEqual(response.context['income'], Decimal('5000'))
+        self.assertEqual(response.context['expense'], Decimal('0'))
+        self.assertEqual(response.context['available'], Decimal('5000'))
+
+    def test_reverse_transfer_and_invalid_amount(self):
+        from .models import Transfer
+        data = {'direction': 'ONLINE_TO_CASH', 'amount': '0', 'date': '2025-05-07'}
+        self.assertEqual(self.client.post(reverse('transfers'), data).status_code, 200)
+        self.assertFalse(Transfer.objects.exists())
+        self.assertRedirects(self.client.post(reverse('transfers'), {**data, 'amount': '200'}), reverse('transfers'))
+        self.assertContains(self.client.get(reverse('transfers')), 'Online / Bank → Cash')
+
+    def test_transfer_records_are_private_and_deletion_requires_post(self):
+        from .models import Transfer
+        entry = Transfer.objects.create(user=self.other, direction='CASH_TO_ONLINE',
+                                       amount='200', date=date(2025, 5, 7), note='Other owner')
+        self.assertNotContains(self.client.get(reverse('transfers')), 'Other owner')
+        self.assertEqual(self.client.get(reverse('transfer_edit', args=[entry.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('transfer_delete', args=[entry.pk])).status_code, 405)
+        self.assertEqual(self.client.post(reverse('transfer_delete', args=[entry.pk])).status_code, 404)
