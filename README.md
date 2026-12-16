@@ -22,6 +22,10 @@ Run `python manage.py test` with the same local environment. Back up any V1 data
 
 For deployment, leave debug off, set a strong `DJANGO_SECRET_KEY` and set `DJANGO_ALLOWED_HOSTS`. Rotate any deployment key previously committed to source control.
 
+## Savings goals
+
+Set a target and deadline, log contributions, and optionally enter a monthly budget to see a daily spending guide. This guide covers the selected goal, counts recorded expenses, and excludes future bills. The app does not move money.
+
 ## Roadmap
 
 Monthly budgets and reports, recurring bills with separate planned and paid states, and explainable spending insights.

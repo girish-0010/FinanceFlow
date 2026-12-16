@@ -1,0 +1,49 @@
+{% extends 'tracker/base.html' %}
+{% block content %}
+<header class="ff-header mb-4"><div><p class="eyebrow mb-2">Plan ahead</p><h1 class="ff-heading mb-2">Savings goals</h1>
+<p class="ff-muted mb-0">Set a target, track what you’ve put aside, and see what you have left to spend.</p></div></header>
+<div class="ff-charts">
+<section aria-label="Your goals">
+{% for item in goals %}
+<article class="ff-card mb-3">
+  <div class="ff-header mb-2"><div><h2 class="h5 mb-1">{{ item.goal.name }}</h2><p class="ff-muted small mb-0">Target date {{ item.goal.deadline|date:"d M Y" }}</p></div><strong>₹{{ item.saved|floatformat:2 }} / ₹{{ item.goal.target|floatformat:2 }}</strong></div>
+  <progress class="w-100 mb-2" max="100" value="{{ item.plan.percent }}" aria-label="Goal progress" style="accent-color:var(--accent-link)">{{ item.plan.percent }}%</progress>
+  {% if item.plan.overdue %}<p>Deadline passed. ₹{{ item.plan.remaining|floatformat:2 }} still to save.</p>
+  {% elif not item.plan.remaining %}<p>Goal reached. Nice work.</p>
+  {% else %}<p><strong>₹{{ item.plan.remaining|floatformat:2 }}</strong> left · About <strong>₹{{ item.plan.daily|floatformat:2 }}/day</strong> to reach your goal.</p>{% endif %}
+  {% if item.plan.guide is not None %}
+  <div class="period-strip mb-3"><strong>₹{{ item.plan.guide|floatformat:2 }}/day</strong> suggested spending for the rest of this month.
+    <p class="ff-muted small mb-0 mt-1">Based on the ₹{{ item.goal.monthly_budget|floatformat:2 }} you budgeted, ₹{{ spent|floatformat:2 }} in logged expenses, contributions already made this month, and ₹{{ item.plan.reserve|floatformat:2 }} still to reserve. Upcoming bills and other goals aren’t included.</p>
+    {% if item.plan.shortfall %}<p class="mb-0 mt-2">This plan is ₹{{ item.plan.shortfall|floatformat:2 }} short this month. Review the budget or deadline.</p>{% endif %}
+  </div>{% endif %}
+  <form method="post" action="{% url 'savings_contribute' item.goal.pk %}" class="ff-actions">
+    {% csrf_token %}<label for="contribution-{{ item.goal.pk }}" class="visually-hidden">Contribution in rupees</label>
+    <input id="contribution-{{ item.goal.pk }}" class="form-control w-auto" type="number" name="amount" min=".01" max="99999999.99" step=".01" required placeholder="Amount set aside">
+    <button class="btn btn-primary" type="submit">Log contribution</button>
+    <a class="btn btn-sm btn-outline-light" href="{% url 'savings_edit' item.goal.pk %}#goal-form">Edit goal</a>
+  </form>
+  {% if item.recent %}<details class="entry-note"><summary>Recent contributions</summary><ul class="ff-list">
+    {% for entry in item.recent %}<li class="ff-entry">₹{{ entry.amount|floatformat:2 }} · {{ entry.added_on|date:"d M" }}
+      <form method="post" action="{% url 'savings_remove' entry.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-light">Remove</button></form></li>{% endfor %}
+  </ul></details>{% endif %}
+</article>
+{% empty %}<div class="ff-card"><h2 class="h5">Make your first goal</h2><p class="ff-muted mb-0">Try an emergency fund, a trip, or something you want to buy without borrowing.</p></div>{% endfor %}
+{% if categories %}<section class="ff-card mt-3"><h2 class="h5">Where to look for savings</h2>
+<p class="ff-muted small mb-1">These are your biggest spending categories this month. Check which purchases you could skip or reduce.</p>
+<ul class="ff-list mb-0">
+{% for row in categories %}<li class="d-flex justify-content-between py-2"><a class="link-light category-name" href="{% url 'index' %}?month={{ today|date:'Y-m' }}&amp;category={{ row.category_id|default:'uncategorized' }}#transactions">{{ row.category__name|default:'Uncategorized' }}</a><span>₹{{ row.total|floatformat:2 }}</span></li>{% endfor %}
+</ul></section>{% endif %}
+</section>
+<section class="form-surface align-self-start" id="goal-form">
+<h2 class="h5 mb-3">{% if editing %}Edit savings goal{% else %}New savings goal{% endif %}</h2>
+<form method="post">{% csrf_token %}{{ form.non_field_errors }}
+  {% for field in form %}<div class="mb-3">
+    {% if field.name == 'monthly_budget' %}<label for="{{ field.id_for_label }}">Monthly budget (optional)</label><p class="small ff-muted mb-1">Total available for spending and this goal per month.</p>{% else %}{{ field.label_tag }}{% endif %}
+    {{ field }}{% for error in field.errors %}<p class="text-warning mb-0" role="alert">{{ error }}</p>{% endfor %}
+  </div>{% endfor %}
+  <button class="btn btn-primary w-100">{% if editing %}Save changes{% else %}Create goal{% endif %}</button>
+  {% if editing %}<a class="btn btn-link w-100" href="{% url 'savings' %}">Cancel</a>{% endif %}
+</form><p class="ff-muted small mb-0 mt-3">FinanceFlow tracks contributions. It doesn’t move money or impose spending limits.</p>
+</section>
+</div>
+{% endblock %}

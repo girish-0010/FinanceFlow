@@ -103,3 +103,52 @@ class CategoryMigrationTests(TestCase):
             entry = Expense.objects.select_related('category').get(user=owner)
             self.assertEqual(entry.category.user_id, owner.pk)
             self.assertEqual(entry.category.name, 'Old groceries')
+
+
+class SavingsTests(TestCase):
+    def setUp(self):
+        from .models import SavingsGoal
+        from django.utils import timezone
+        self.user = get_user_model().objects.create_user('saver')
+        self.other = get_user_model().objects.create_user('another-saver')
+        self.client.force_login(self.user)
+        self.today = timezone.localdate()
+        self.goal = SavingsGoal.objects.create(user=self.user, name='Emergency fund', target='3000',
+                                               deadline=self.today, monthly_budget='10000')
+
+    def test_daily_guide_uses_already_saved_amount_without_double_counting(self):
+        from .savings import savings_plan
+        plan = savings_plan(today=date(2025, 1, 22), deadline=date(2025, 1, 31),
+                            target=Decimal('3000'), saved=Decimal('1000'), saved_this_month=Decimal('1000'),
+                            budget=Decimal('10000'), spent=Decimal('3400'))
+        self.assertEqual(plan['reserve'], Decimal('2000'))
+        self.assertEqual(plan['guide'], Decimal('360'))
+        self.assertEqual(plan['daily'], Decimal('200'))
+
+    def test_goal_and_contribution_do_not_create_an_expense(self):
+        from .models import SavingsGoal
+        self.assertRedirects(self.client.post(reverse('savings'), {'name': 'Trip', 'target': '900',
+                             'deadline': self.today.isoformat()}), reverse('savings'))
+        self.assertTrue(SavingsGoal.objects.filter(user=self.user, name='Trip').exists())
+        self.assertRedirects(self.client.post(reverse('savings_contribute', args=[self.goal.pk]),
+                                              {'amount': '200'}), reverse('savings'))
+        self.assertFalse(Expense.objects.filter(user=self.user).exists())
+        self.assertContains(self.client.get(reverse('savings')), 'Emergency fund')
+
+    def test_another_user_cannot_view_or_modify_savings(self):
+        from .models import SavingsContribution
+        contribution = SavingsContribution.objects.create(goal=self.goal, amount=Decimal('25'), added_on=self.today)
+        self.client.force_login(self.other)
+        self.assertNotContains(self.client.get(reverse('savings')), 'Emergency fund')
+        self.assertEqual(self.client.get(reverse('savings_edit', args=[self.goal.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('savings_contribute', args=[self.goal.pk]),
+                                         {'amount': '100'}).status_code, 404)
+        self.assertEqual(self.client.post(reverse('savings_remove', args=[contribution.pk])).status_code, 404)
+
+    def test_shortfall_does_not_show_negative_spending_limit(self):
+        from .savings import savings_plan
+        plan = savings_plan(today=date(2025, 1, 31), deadline=date(2025, 1, 31),
+                            target=Decimal('10'), saved=Decimal('0'), saved_this_month=Decimal('0'),
+                            budget=Decimal('5'), spent=Decimal('4'))
+        self.assertEqual(plan['guide'], Decimal('0'))
+        self.assertEqual(plan['shortfall'], Decimal('9'))

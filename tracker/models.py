@@ -1,3 +1,5 @@
+from decimal import Decimal
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.contrib.auth.models import User
 # Create your models here.
@@ -31,3 +33,30 @@ class Expense(models.Model):
 
     def __str__(self):
         return f"{self.date} || {self.transaction_type} || {self.title} - {self.amount}"
+
+
+class SavingsGoal(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='savings_goals')
+    name = models.CharField(max_length=100)
+    target = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('.01'))])
+    deadline = models.DateField()
+    monthly_budget = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True,
+                                        validators=[MinValueValidator(Decimal('.01'))])
+
+    class Meta:
+        ordering = ['deadline', 'pk']
+        constraints = [
+            models.CheckConstraint(condition=models.Q(target__gt=0), name='positive_savings_target'),
+            models.CheckConstraint(condition=models.Q(monthly_budget__isnull=True) | models.Q(monthly_budget__gt=0),
+                                   name='positive_savings_budget'),
+        ]
+
+
+class SavingsContribution(models.Model):
+    goal = models.ForeignKey(SavingsGoal, on_delete=models.CASCADE, related_name='contributions')
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    added_on = models.DateField()
+
+    class Meta:
+        ordering = ['-added_on', '-pk']
+        constraints = [models.CheckConstraint(condition=models.Q(amount__gt=0), name='positive_savings_contribution')]

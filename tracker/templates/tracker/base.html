@@ -27,6 +27,7 @@
     <a href="{% url 'index' %}"><span aria-hidden="true">◫</span> Overview</a>
     <a href="{% url 'index' %}#insights"><span aria-hidden="true">◈</span> Insights</a>
     <a href="{% url 'index' %}#transactions"><span aria-hidden="true">≡</span> Transactions</a>
+    <a href="{% url 'savings' %}"><span aria-hidden="true">◎</span> Savings</a>
   </nav>
   <div class="side-bottom"><button id="theme-toggle" class="side-link theme-switch" type="button" aria-label="Light mode" aria-pressed="false"><span aria-hidden="true">☼</span><span id="theme-toggle-label">Light mode</span></button>
   {% if user.is_authenticated %}
