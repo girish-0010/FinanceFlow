@@ -1,6 +1,7 @@
 from decimal import Decimal
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
 from django.contrib.auth.models import User
 # Create your models here.
 
@@ -42,6 +43,7 @@ class SavingsGoal(models.Model):
     name = models.CharField(max_length=100)
     target = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('.01'))])
     deadline = models.DateField()
+    started_on = models.DateField(default=timezone.localdate, editable=False)
     monthly_budget = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True,
                                         validators=[MinValueValidator(Decimal('.01'))])
 

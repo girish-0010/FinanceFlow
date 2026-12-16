@@ -345,3 +345,35 @@ class ReleasePolishTests(TestCase):
             record.amount = amount
             record.save()
             self.assertEqual(spending_insight(self.user, month, today)['tone'], tone)
+
+
+class GoalInsightsTests(TestCase):
+    def test_pace_uses_actual_contributions_and_handles_a_deadline(self):
+        from .goal_insights import goal_insight
+        args = dict(start=date(2025, 1, 1), deadline=date(2025, 1, 11),
+                    today=date(2025, 1, 6), target=Decimal('100'))
+        self.assertEqual(goal_insight(**args, saved=Decimal('0'))['status'], 'behind')
+        self.assertEqual(goal_insight(**args, saved=Decimal('50'))['status'], 'on_track')
+        close = goal_insight(**args, saved=Decimal('85'))
+        self.assertTrue(close['close'])
+        self.assertEqual(close['remaining'], Decimal('15'))
+        self.assertEqual(goal_insight(**args, saved=Decimal('100'))['status'], 'complete')
+        args['today'] = date(2025, 1, 12)
+        self.assertEqual(goal_insight(**args, saved=Decimal('80'))['status'], 'overdue')
+
+    def test_dashboard_reports_own_goal_contributions_only(self):
+        from .models import SavingsContribution, SavingsGoal
+        from django.utils import timezone
+        user = get_user_model().objects.create_user('goal-insight-owner')
+        other = get_user_model().objects.create_user('goal-insight-other')
+        today = timezone.localdate()
+        self.client.force_login(user)
+        first = SavingsGoal.objects.create(user=user, name='New phone', target='500',
+                                            deadline=today, started_on=today)
+        SavingsGoal.objects.create(user=other, name='Private other goal', target='300',
+                                   deadline=today, started_on=today)
+        SavingsContribution.objects.create(goal=first, amount=Decimal('500'), added_on=today)
+        page = self.client.get(reverse('index'))
+        self.assertContains(page, 'Well done, you reached your goal.')
+        self.assertContains(page, 'New phone')
+        self.assertNotContains(page, 'Private other goal')

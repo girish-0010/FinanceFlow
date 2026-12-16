@@ -1,0 +1,11 @@
+{% if pace.status == 'complete' %}
+<strong>Well done, you reached your goal.</strong> You’ve logged ₹{{ saved|floatformat:2 }} toward a ₹{{ goal.target|floatformat:2 }} target.
+{% elif pace.status == 'overdue' %}
+<strong>The deadline has passed.</strong> You’ve already logged ₹{{ saved|floatformat:2 }}. Revisit the date or target for the ₹{{ pace.remaining|floatformat:2 }} still to go.
+{% elif pace.status == 'behind' %}
+<strong>{% if pace.close %}You’re close, with a little more to go.{% else %}You’re behind the current pace, but there’s time to adjust.{% endif %}</strong> You’ve logged ₹{{ saved|floatformat:2 }} of the ₹{{ pace.expected|floatformat:2 }} planned by today. Aim to set aside about ₹{{ pace.daily|floatformat:2 }}/day to reach the target.
+{% elif pace.status == 'on_track' %}
+<strong>{% if pace.close %}Well done, you’re close to your goal.{% else %}Nice work, you’re on pace.{% endif %}</strong> You’ve logged {{ pace.percent }}% and have ₹{{ pace.remaining|floatformat:2 }} left.
+{% else %}
+<strong>You’ve set a target.</strong> Start by logging money you’ve set aside. About ₹{{ pace.daily|floatformat:2 }}/day would get you to the target.
+{% endif %}

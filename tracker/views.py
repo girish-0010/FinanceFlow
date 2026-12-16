@@ -13,10 +13,11 @@ from django.views.decorators.http import require_POST
 
 from .forms import ExpenseForm
 from .funds import tracked_funds
+from .goal_insights import goal_insight
 from .insights import spending_insight
 from .ledger import worsening_shortfall
 from .undo import remember
-from .models import Category, Expense, SavingsContribution, Transfer
+from .models import Category, Expense, SavingsContribution, SavingsGoal, Transfer
 
 
 @login_required
@@ -81,7 +82,17 @@ def index(request):
     if search:
         directions = [value for value, label in Transfer.DIRECTIONS if search.casefold() in label.casefold()]
         transfers = transfers.filter(Q(note__icontains=search) | Q(direction__in=directions))
+    goal_tiles = []
+    goals = SavingsGoal.objects.filter(user=request.user).annotate(saved_total=Sum(
+        'contributions__amount', filter=Q(contributions__added_on__lte=today)
+    )).order_by('-deadline', '-pk')[:3]
+    for goal in goals:
+        saved_total = goal.saved_total or Decimal('0')
+        pace = goal_insight(start=goal.started_on, deadline=goal.deadline, today=today,
+                            target=goal.target, saved=saved_total)
+        goal_tiles.append({'goal': goal, 'saved': saved_total, 'pace': pace})
     return render(request, 'tracker/index.html', {
+        'goal_tiles': goal_tiles,
         'transfers': transfers[:10], 'through': through, 'expense_only': expense_only,
         'insight': spending_insight(request.user, selected, today) if scope == 'month' else None,
         'entries': entries[:100], 'count': entries.count(), 'income': income, 'income_accounts': income_accounts, 'expense': spending,

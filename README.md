@@ -1,6 +1,18 @@
-# FinanceFlow V2
+# FinanceFlow
 
-A Django finance tracker with private transactions and categories, monthly and yearly dashboards, and interactive spending charts. Search and category filters change the transaction list, not the dashboard totals.
+A personal finance tracker built with Python and Django. Track Cash and Bank balances, record transfers without counting them as expenses, set savings goals, and see what changed in your spending.
+
+**[Try the interactive demo](https://financeflow-portfolio.sunsetpeanut257.chatgpt.site)** · No installation or FinanceFlow account. It uses fictional data and resets on refresh.
+
+1. Try a sample expense and see which totals change.
+2. Move fictional money between Cash and Bank and see why income and expenses stay the same.
+3. Open Savings, log a contribution, and see whether you’re on pace for a goal.
+
+## What’s in V2
+
+Django handles sign-in, user-owned transactions, Cash and Bank balance validation, opening balances, transfer history, and undo for the last deletion. The dashboard compares recorded spending over matched periods. Savings insights use a target, a deadline, and logged contributions to show progress and pace.
+
+The public demo is browser-only. To try real Django sign-in and persistence on your own computer, follow the setup below.
 
 ## Run locally
 

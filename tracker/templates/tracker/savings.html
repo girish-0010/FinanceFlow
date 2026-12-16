@@ -11,6 +11,7 @@
   {% if item.plan.overdue %}<p>Deadline passed. ₹{{ item.plan.remaining|floatformat:2 }} still to save.</p>
   {% elif not item.plan.remaining %}<p>Goal reached. Nice work.</p>
   {% else %}<p><strong>₹{{ item.plan.remaining|floatformat:2 }}</strong> left · About <strong>₹{{ item.plan.daily|floatformat:2 }}/day</strong> to reach your goal.</p>{% endif %}
+  <p>{% include "tracker/goal-message.html" with pace=item.pace goal=item.goal saved=item.saved only %}</p>
   {% if item.plan.guide is not None %}
   <div class="period-strip mb-3"><strong>₹{{ item.plan.guide|floatformat:2 }}/day</strong> suggested spending for the rest of this month.
     <p class="ff-muted small mb-0 mt-1">Based on the ₹{{ item.goal.monthly_budget|floatformat:2 }} you budgeted, ₹{{ spent|floatformat:2 }} in logged expenses, contributions already made this month, and ₹{{ item.plan.reserve|floatformat:2 }} still to reserve. Upcoming bills and other goals aren’t included.</p>

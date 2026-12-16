@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from .goal_insights import goal_insight
 from .models import Expense, SavingsContribution, SavingsGoal
 from .savings import savings_plan
 
@@ -58,7 +59,8 @@ def savings(request, pk=None):
                            if (entry.added_on.year, entry.added_on.month) == (today.year, today.month)), Decimal('0'))
         plan = savings_plan(today=today, deadline=goal.deadline, target=goal.target, saved=saved,
                             saved_this_month=saved_month, budget=goal.monthly_budget, spent=spent)
-        goals.append(dict(goal=goal, saved=saved, recent=entries[:5], plan=plan))
+        pace = goal_insight(start=goal.started_on, deadline=goal.deadline, today=today, target=goal.target, saved=saved)
+        goals.append(dict(goal=goal, saved=saved, recent=entries[:5], plan=plan, pace=pace))
     return render(request, 'tracker/savings.html', dict(form=form, editing=editing, goals=goals,
                   today=today, spent=spent, categories=categories))
 

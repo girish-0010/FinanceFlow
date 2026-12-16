@@ -31,6 +31,11 @@
 {% if insight.driver %}<p class="mb-2"><strong>{{ insight.driver.label }}</strong>: ₹{{ insight.driver.current|floatformat:2 }} versus ₹{{ insight.driver.previous_total|floatformat:2 }}.</p>
 <div class="ff-actions"><a class="link-light" href="?month={{ insight.month|date:'Y-m' }}&amp;category={{ insight.driver.category }}&amp;through={{ insight.through }}&amp;kind=expense#transactions">This period’s transactions</a><a class="link-light" href="?month={{ insight.previous|date:'Y-m' }}&amp;category={{ insight.driver.category }}&amp;through={{ insight.through }}&amp;kind=expense#transactions">Previous period’s transactions</a></div>{% endif %}{% endif %}
 </section>
+<section class="ff-card mb-4" aria-labelledby="goal-insight-heading">
+<div class="ff-header mb-2"><div><p class="eyebrow mb-1">Savings insight</p><h2 class="h5 mb-0" id="goal-insight-heading">Goal check-in</h2></div><a class="btn btn-sm btn-outline-light" href="{% url 'savings' %}">Open Savings</a></div>
+{% for item in goal_tiles %}<article class="ff-entry"><div><h3 class="h6 mb-1">{{ item.goal.name }}</h3><p class="mb-1">{% include "tracker/goal-message.html" with pace=item.pace goal=item.goal saved=item.saved only %}</p><p class="ff-muted small mb-0">Target date {{ item.goal.deadline|date:"d M Y" }} · Based on logged contributions</p></div></article>
+{% empty %}<p class="ff-muted mb-0">Add a goal with a target amount and deadline to see if you’re on pace.</p>{% endfor %}
+</section>
 <div class="ff-charts mb-4">
   <section class="ff-card"><div class="chart-heading"><div><h2 class="h5">Income vs expenses</h2><p>Compare what came in and what went out.</p></div></div>
     {% if income or expense %}<div class="ff-chart"><canvas id="trend" aria-label="Income and expenses for the selected period" role="img"></canvas></div>
