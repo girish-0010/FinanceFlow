@@ -13,7 +13,7 @@
                     {{ form.non_field_errors }}
                     {% for field in form %}
                       <div class="mb-3">
-                        {{ field.label_tag }} {{ field }}
+                        {% if field.name == "description" %}<label for="{{ field.id_for_label }}">Notes (optional)</label>{% else %}{{ field.label_tag }}{% endif %} {{ field }}
                         {% for error in field.errors %}<p class="text-warning mt-1 mb-0" role="alert">{{ error }}</p>{% endfor %}
                       </div>
                     {% endfor %}

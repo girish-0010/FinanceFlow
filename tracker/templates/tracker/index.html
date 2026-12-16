@@ -50,7 +50,7 @@
     </div>
   </form>
   {% for entry in entries %}<article class="ff-entry">
-    <div><strong>{{ entry.title }}</strong><div class="ff-muted small">{{ entry.date|date:"d M Y" }} · {{ entry.category.name|default:"Uncategorized" }} · {{ entry.get_transaction_type_display }}</div></div>
+    <div><strong>{{ entry.title }}</strong><div class="ff-muted small">{{ entry.date|date:"d M Y" }} · {{ entry.category.name|default:"Uncategorized" }} · {{ entry.get_transaction_type_display }}</div>{% if entry.description %}<details class="entry-note"><summary>Note</summary><p>{{ entry.description }}</p></details>{% endif %}</div>
     <div class="ff-actions"><strong>{% if entry.transaction_type == 'INCOME' %}+{% else %}−{% endif %}₹{{ entry.amount|floatformat:2 }}</strong>
       <a href="{% url 'edit_expense' entry.pk %}" class="btn btn-sm btn-outline-light">Edit</a>
       <form action="{% url 'delete_expense' entry.pk %}" method="post" onsubmit="return confirm('Delete this transaction?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button></form>

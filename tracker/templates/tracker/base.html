@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FinanceFlow</title>
+<script>
+(() => {
+  const system=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+  try {
+    const saved=localStorage.getItem('financeflow-theme');
+    document.documentElement.dataset.bsTheme=['light','dark'].includes(saved)?saved:system;
+  } catch (_) {document.documentElement.dataset.bsTheme=system;}
+})();
+</script>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <style>
 {% include 'tracker/theme.css' %}
@@ -19,7 +28,7 @@
     <a href="{% url 'index' %}#insights"><span aria-hidden="true">◈</span> Insights</a>
     <a href="{% url 'index' %}#transactions"><span aria-hidden="true">≡</span> Transactions</a>
   </nav>
-  <div class="side-bottom">
+  <div class="side-bottom"><button id="theme-toggle" class="side-link theme-switch" type="button" aria-label="Light mode" aria-pressed="false"><span aria-hidden="true">☼</span><span id="theme-toggle-label">Light mode</span></button>
   {% if user.is_authenticated %}
     <div class="account-card"><span class="avatar" aria-hidden="true">{{ user.username|slice:":1"|upper }}</span><div><strong>{{ user.username }}</strong><small>Personal workspace</small></div></div>
     <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="side-link" type="submit"><span aria-hidden="true">↪</span> Sign out</button></form>
@@ -30,13 +39,27 @@
 </aside>
 <main id="main-content" class="workspace">
   {% for message in messages %}
-    <div class="alert alert-{{ message.tags }} alert-dismissible" role="status">{{ message }}<button class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+    <div class="alert alert-{{ message.tags }} alert-dismissible save-feedback" role="status">{{ message }}<button class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
   {% endfor %}
   {% block content %}{% endblock %}
 </main>
 <script>
 (() => {
   const nav = document.querySelector('.side-links');
+  const theme=document.getElementById('theme-toggle');
+  const syncTheme=()=>{
+    const light=document.documentElement.dataset.bsTheme==='light';
+    theme.setAttribute('aria-pressed',String(light));
+    document.getElementById('theme-toggle-label').textContent=light?'Light mode on':'Light mode off';
+  };
+  theme.onclick=()=>{
+    const next=document.documentElement.dataset.bsTheme==='light'?'dark':'light';
+    document.documentElement.dataset.bsTheme=next;
+    try {localStorage.setItem('financeflow-theme',next);} catch (_) {}
+    syncTheme();
+    window.dispatchEvent(new Event('financeflow-theme'));
+  };
+  syncTheme();
   if (!nav) return;
   const sync = () => {
     for (const a of nav.querySelectorAll('a')) {
