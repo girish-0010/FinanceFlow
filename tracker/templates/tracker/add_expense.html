@@ -11,6 +11,7 @@
                     {% csrf_token %}
                     
                     {{ form.non_field_errors }}
+                    <p class="ff-muted small">Tracked funds today: Cash ₹{{ funds.CASH|floatformat:2 }} · Bank ₹{{ funds.BANK|floatformat:2 }}. Expenses are checked for the selected date{% if edit_mode %}, excluding this entry{% endif %}.</p>
                     {% for field in form %}
                       <div class="mb-3">
                         {% if field.name == "description" %}<label for="{{ field.id_for_label }}">Notes (optional)</label>{% else %}{{ field.label_tag }}{% endif %} {{ field }}

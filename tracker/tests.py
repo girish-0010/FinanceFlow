@@ -251,3 +251,41 @@ class TransferFundsTests(TestCase):
         self.assertEqual(response.context['income_accounts']['CASH'], Decimal('500'))
         self.assertEqual(response.context['income_accounts']['BANK'], Decimal('42000'))
         self.assertEqual(response.context['available'], Decimal('42500'))
+
+
+class ExpenseFundsTests(TestCase):
+    def setUp(self):
+        self.owner = get_user_model().objects.create_user('expense-owner')
+        self.client.force_login(self.owner)
+        self.income = Expense.objects.create(user=self.owner, title='Bank income', transaction_type='INCOME',
+                                            amount='42000', account='BANK', date=date(2025, 5, 5))
+        Expense.objects.create(user=self.owner, title='Cash income', transaction_type='INCOME',
+                               amount='4000', account='CASH', date=date(2025, 5, 5))
+
+    def entry(self, amount, account='BANK'):
+        return dict(title='Test expense', transaction_type='EXPENSE', amount=amount,
+                    account=account, date='2025-05-07')
+
+    def test_bank_expense_cannot_exceed_bank_funds(self):
+        rejected = self.client.post(reverse('add_expense'), self.entry('42001'))
+        self.assertContains(rejected, 'This expense exceeds the tracked Bank balance')
+        self.assertFalse(Expense.objects.filter(transaction_type='EXPENSE').exists())
+        self.assertRedirects(self.client.post(reverse('add_expense'), self.entry('42000')), reverse('index'))
+
+    def test_cash_check_does_not_borrow_from_bank(self):
+        rejected = self.client.post(reverse('add_expense'), self.entry('7000', 'CASH'))
+        self.assertContains(rejected, 'This expense exceeds the tracked Cash balance')
+        self.assertFalse(Expense.objects.filter(transaction_type='EXPENSE').exists())
+
+    def test_edit_does_not_count_existing_expense_twice(self):
+        expense = Expense.objects.create(user=self.owner, title='Rent', transaction_type='EXPENSE',
+                                         amount='40000', account='BANK', date=date(2025, 5, 7))
+        url = reverse('edit_expense', args=[expense.pk])
+        self.assertRedirects(self.client.post(url, self.entry('42000')), reverse('index'))
+        expense.refresh_from_db()
+        self.assertEqual(expense.amount, Decimal('42000'))
+        self.assertContains(self.client.post(url, self.entry('42001')), 'This expense exceeds the tracked Bank balance')
+
+    def test_income_addition_is_not_limited_by_account_balance(self):
+        data = {**self.entry('100000'), 'transaction_type': 'INCOME'}
+        self.assertRedirects(self.client.post(reverse('add_expense'), data), reverse('index'))

@@ -57,3 +57,7 @@ body{background:radial-gradient(ellipse at 65% -12%,var(--body-glow) 0%,transpar
 @keyframes arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.save-feedback{animation:none}.ff-card .btn,.side-link,.side-links a{transition:none}}
 @media(max-width:780px){.side-bottom{display:flex;gap:.2rem;align-items:center}.theme-switch span:last-child{font-size:.69rem}}
+@media(max-width:780px){
+  .side-links{overflow-x:auto;justify-content:flex-start}
+  .side-links a{white-space:nowrap;flex:1 0 auto;padding-inline:.45rem}
+}

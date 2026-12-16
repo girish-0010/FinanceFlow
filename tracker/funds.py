@@ -5,10 +5,12 @@ from django.db.models import Sum
 from .models import Expense, Transfer
 
 
-def tracked_funds(user, through, excluding_transfer=None):
+def tracked_funds(user, through, excluding_transfer=None, excluding_expense=None):
     """Balance of assigned entries and recorded transfers through the selected date."""
     net = {'CASH': Decimal('0'), 'BANK': Decimal('0')}
     entries = Expense.objects.filter(user=user, date__lte=through, account__in=net)
+    if excluding_expense is not None:
+        entries = entries.exclude(pk=excluding_expense)
     for row in entries.values('account', 'transaction_type').annotate(total=Sum('amount')):
         sign = 1 if row['transaction_type'] == 'INCOME' else -1
         net[row['account']] += row['total'] * sign

@@ -3,6 +3,8 @@ from datetime import date
 from decimal import Decimal
 
 from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
@@ -10,6 +12,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import ExpenseForm
+from .funds import tracked_funds
 from .models import Category, Expense, SavingsContribution, Transfer
 
 
@@ -85,16 +88,30 @@ def edit_expense(request, pk):
     return transaction_form(request, get_object_or_404(Expense, pk=pk, user=request.user))
 
 
+@transaction.atomic
 def transaction_form(request, entry=None):
+    if request.method == 'POST':
+        get_user_model().objects.select_for_update().get(pk=request.user.pk)
     form = ExpenseForm(request.POST if request.method == 'POST' else None, instance=entry,
                        user=request.user, initial={'date': timezone.localdate()} if entry is None else None)
     if request.method == 'POST' and form.is_valid():
         transaction = form.save(commit=False)
         transaction.user = request.user
-        transaction.save()
-        messages.success(request, 'Transaction updated.' if entry else 'Transaction added.')
-        return redirect('index')
-    return render(request, 'tracker/add_expense.html', {'form': form, 'edit_mode': entry is not None})
+        if transaction.transaction_type == 'EXPENSE':
+            if transaction.account not in ('CASH', 'BANK'):
+                form.add_error('account', 'Choose Cash or Bank so FinanceFlow can check available funds.')
+            else:
+                funds = tracked_funds(request.user, transaction.date, excluding_expense=transaction.pk)
+                available = max(Decimal('0'), funds[transaction.account])
+                if transaction.amount > available:
+                    label = transaction.get_account_display()
+                    form.add_error('amount', f'This expense exceeds the tracked {label} balance (₹{available:,.2f} available on that date).')
+        if not form.errors:
+            transaction.save()
+            messages.success(request, 'Transaction updated.' if entry else 'Transaction added.')
+            return redirect('index')
+    return render(request, 'tracker/add_expense.html', {'form': form, 'edit_mode': entry is not None,
+                  'funds': tracked_funds(request.user, timezone.localdate(), excluding_expense=entry.pk if entry else None)})
 
 
 @login_required
