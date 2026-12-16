@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms
 from . models import Expense , Category
 
@@ -14,6 +16,15 @@ class ExpenseForm(forms.ModelForm):
             'category':forms.Select(attrs={'class': 'form-select bg-dark text-white border-secondary'}),
             'description': forms.Textarea(attrs={'class': 'form-control bg-dark text-white border-secondary', 'rows': 3}),
         }
-    def __init__(self , *args , **kwargs):
-        super().__init__(*args , **kwargs)
-        self.fields['category'].empty_label="Select Category"
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['category'].empty_label = 'Uncategorized'
+        self.fields['category'].queryset = Category.objects.filter(user=user).order_by('name')
+        self.fields['amount'].widget.attrs.update(min='0.01', step='0.01')
+        self.fields['date'].widget.format = '%Y-%m-%d'
+
+    def clean_amount(self):
+        amount = self.cleaned_data['amount']
+        if amount < Decimal('0.01'):
+            raise forms.ValidationError('Enter an amount greater than zero.')
+        return amount

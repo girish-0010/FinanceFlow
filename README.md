@@ -1,0 +1,27 @@
+# FinanceFlow V2
+
+A Django finance tracker with private transactions and categories, monthly and yearly dashboards, and interactive spending charts. Search and category filters change the transaction list, not the dashboard totals.
+
+## Run locally
+
+Create and activate a virtual environment, then install dependencies with `python -m pip install -r requirements.txt`.
+
+Set `DJANGO_DEBUG=1` for local development (`export DJANGO_DEBUG=1` in Bash; `$env:DJANGO_DEBUG = '1'` in PowerShell). Then run:
+
+```sh
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver
+```
+
+The demo command creates an isolated local account with fictional transactions and prints its generated password. Open http://127.0.0.1:8000 and sign in. For your own account, use `python manage.py createsuperuser`.
+
+## Tests
+
+Run `python manage.py test` with the same local environment. Back up any V1 database before upgrading: the V2 migration copies categories referenced by existing transactions into each account.
+
+For deployment, leave debug off, set a strong `DJANGO_SECRET_KEY` and set `DJANGO_ALLOWED_HOSTS`. Rotate any deployment key previously committed to source control.
+
+## Roadmap
+
+Monthly budgets and reports, recurring bills with separate planned and paid states, and explainable spending insights.
