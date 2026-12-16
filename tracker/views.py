@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import ExpenseForm
-from .models import Category, Expense
+from .models import Category, Expense, SavingsContribution
 
 
 @login_required
@@ -26,6 +26,10 @@ def index(request):
     period = Expense.objects.filter(user=request.user, date__year=selected.year)
     if scope == 'month':
         period = period.filter(date__month=selected.month)
+    saved_period = SavingsContribution.objects.filter(goal__user=request.user, added_on__year=selected.year)
+    if scope == 'month':
+        saved_period = saved_period.filter(added_on__month=selected.month)
+    saved = saved_period.aggregate(total=Sum('amount'))['total'] or Decimal('0')
     totals = {row['transaction_type']: row['total'] for row in period.values('transaction_type').annotate(total=Sum('amount'))}
     income = totals.get('INCOME', Decimal('0'))
     spending = totals.get('EXPENSE', Decimal('0'))
@@ -58,7 +62,7 @@ def index(request):
     }
     return render(request, 'tracker/index.html', {
         'entries': entries[:100], 'count': entries.count(), 'income': income, 'expense': spending,
-        'balance': income - spending, 'categories': categories, 'breakdown': breakdown, 'chart': chart,
+        'balance': income - spending, 'available': income - spending - saved, 'saved': saved, 'categories': categories, 'breakdown': breakdown, 'chart': chart,
         'selected': selected, 'scope': scope, 'search': search, 'category': category,
     })
 

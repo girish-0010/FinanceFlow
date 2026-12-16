@@ -152,3 +152,26 @@ class SavingsTests(TestCase):
                             budget=Decimal('5'), spent=Decimal('4'))
         self.assertEqual(plan['guide'], Decimal('0'))
         self.assertEqual(plan['shortfall'], Decimal('9'))
+
+
+
+class DashboardSavingsTests(TestCase):
+    def test_available_subtracts_only_selected_period_and_current_user_savings(self):
+        from .models import SavingsContribution, SavingsGoal
+        owner = get_user_model().objects.create_user('available-owner')
+        other = get_user_model().objects.create_user('available-other')
+        for title, kind, amount in [('Pay', 'INCOME', '5000'), ('Lunch', 'EXPENSE', '2000')]:
+            Expense.objects.create(user=owner, title=title, transaction_type=kind, amount=amount, date=date(2025, 5, 7))
+        goal = SavingsGoal.objects.create(user=owner, name='My goal', target='2000', deadline=date(2025, 12, 31))
+        foreign = SavingsGoal.objects.create(user=other, name='Other goal', target='5000', deadline=date(2025, 12, 31))
+        for entry, amount, day in [(goal, '500', date(2025, 5, 8)), (goal, '250', date(2025, 6, 8)),
+                                   (foreign, '999', date(2025, 5, 8))]:
+            SavingsContribution.objects.create(goal=entry, amount=amount, added_on=day)
+        self.client.force_login(owner)
+        month = self.client.get(reverse('index'), {'month': '2025-05', 'search': 'Lunch'})
+        self.assertEqual(month.context['balance'], Decimal('3000'))
+        self.assertEqual(month.context['expense'], Decimal('2000'))
+        self.assertEqual(month.context['available'], Decimal('2500'))
+        self.assertContains(month, 'Available to spend')
+        year = self.client.get(reverse('index'), {'month': '2025-05', 'scope': 'year'})
+        self.assertEqual(year.context['available'], Decimal('2250'))

@@ -19,7 +19,7 @@
 <div class="ff-grid mb-4">
   <div class="ff-card kpi kpi-in"><div class="kpi-label"><span aria-hidden="true">↗</span>Income</div><strong>₹{{ income|floatformat:2 }}</strong><small>Money in</small></div>
   <div class="ff-card kpi kpi-out"><div class="kpi-label"><span aria-hidden="true">↘</span>Expenses</div><strong>₹{{ expense|floatformat:2 }}</strong><small>Money out</small></div>
-  <div class="ff-card kpi kpi-net"><div class="kpi-label"><span aria-hidden="true">≈</span>Net for period</div><strong>₹{{ balance|floatformat:2 }}</strong><small>Income minus expenses</small></div>
+  <div class="ff-card kpi kpi-net"><div class="kpi-label"><span aria-hidden="true">≈</span>Available to spend</div><strong>₹{{ available|floatformat:2 }}</strong><small>Net before savings: ₹{{ balance|floatformat:2 }} · Set aside: ₹{{ saved|floatformat:2 }}</small></div>
 </div>
 <div class="ff-charts mb-4" id="insights">
   <section class="ff-card"><div class="chart-heading"><div><h2 class="h5">Income vs expenses</h2><p>Compare what came in and what went out.</p></div></div>
